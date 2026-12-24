@@ -1,0 +1,22 @@
+# getDocument direct-decode microbenchmark, 2026-12-22
+# Command: moko-bench --docs 5000 --updates 0 --deletes 0 --doc-queries 100000 --term-lookups 100 --postings-iters 1 --list-iters 1 --mode batch --batch-size 1000 --sync 1 --workdir <tmp>
+# Before: getDocument copied MKR1 to std::string; RecordCodec::decode copied the record buffer and arena blocks.
+# Before run 1:
+open initial_ms=8.800
+index mode=batch docs=5000 batch_size=1000 seconds=0.375 docs_per_sec=13337.852 shard_docs=5000
+query get_document ops=100000 found=100000 seconds=0.193 ops_per_sec=519472.310 avg_us=1.925 checksum=600000
+storage after_index bytes=20971520 mib=20.000
+# Before run 2:
+open initial_ms=8.743
+index mode=batch docs=5000 batch_size=1000 seconds=0.374 docs_per_sec=13359.426 shard_docs=5000
+query get_document ops=100000 found=100000 seconds=0.196 ops_per_sec=511051.272 avg_us=1.957 checksum=600000
+storage after_index bytes=20971520 mib=20.000
+# After: getDocument decodes a borrowed LMDB value; RecordCodec::decode parses the record/arena in place and materializes owned Value fields.
+# After run 1 (filtered to get_document/index/storage lines):
+index mode=batch docs=5000 batch_size=1000 seconds=0.386 docs_per_sec=12958.237 shard_docs=5000
+query get_document ops=100000 found=100000 seconds=0.151 ops_per_sec=663341.851 avg_us=1.508 checksum=600000
+storage after_index bytes=20971520 mib=20.000
+# After run 2:
+index mode=batch docs=5000 batch_size=1000 seconds=0.396 docs_per_sec=12626.382 shard_docs=5000
+query get_document ops=100000 found=100000 seconds=0.156 ops_per_sec=641462.020 avg_us=1.559 checksum=600000
+storage after_index bytes=20971520 mib=20.000

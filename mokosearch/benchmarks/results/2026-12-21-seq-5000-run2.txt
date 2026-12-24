@@ -1,0 +1,22 @@
+config docs=5000 vocab=50000 tokens=24 title_tokens=4 mode=seq batch_size=500 seed=12345 sync=1 workdir=build-release/bench-opt-seq-5000
+corpus generation_s=0.033 docs=5000 term_entries=139294 tokens=140000
+open initial_ms=10.616
+index mode=seq docs=5000 batch_size=500 seconds=56.856 docs_per_sec=87.942 shard_docs=5000
+query get_document ops=2000 found=2000 seconds=0.006 ops_per_sec=348404.196 avg_us=2.870 checksum=12000
+query get_term_stats ops=5000 found=4419 seconds=0.004 ops_per_sec=1242750.724 avg_us=0.805
+query get_postings term=common df=5000 result=5000 iters=10 seconds=0.002 ms_per_op=0.243 ns_per_posting=48.536 checksum=50000
+query get_postings term=frequent df=2500 result=2500 iters=10 seconds=0.001 ms_per_op=0.122 ns_per_posting=48.823 checksum=25000
+query get_postings term=medium df=79 result=79 iters=10 seconds=0.000 ms_per_op=0.005 ns_per_posting=60.865 checksum=790
+query get_postings term=rare df=2 result=2 iters=10 seconds=0.000 ms_per_op=0.001 ns_per_posting=627.100 checksum=20
+query get_postings term=t000001 df=3 result=3 iters=10 seconds=0.000 ms_per_op=0.001 ns_per_posting=437.500 checksum=30
+query get_postings term=missingterm df=0 result=0 iters=10 seconds=0.000 ms_per_op=0.001 ns_per_posting=0.000 checksum=0
+query list_terms prefix='' result=44129 iters=5 seconds=0.013 ms_per_op=2.651
+query list_terms prefix='t00' result=8825 iters=5 seconds=0.003 ms_per_op=0.530
+query list_terms prefix='t000' result=889 iters=5 seconds=0.000 ms_per_op=0.049
+query list_terms prefix='t000001' result=1 iters=5 seconds=0.000 ms_per_op=0.001
+query list_terms prefix='zzz' result=0 iters=5 seconds=0.000 ms_per_op=0.001
+storage after_index bytes=11730944 mib=11.188
+update docs=200 seconds=3.301 ops_per_sec=60.593 shard_docs=5000
+delete ids=100 removed=100 seconds=1.267 ops_per_sec=78.911 shard_docs=4900
+storage after_changes bytes=13008896 mib=12.406
+reopen ms=0.324 shard_docs=4900

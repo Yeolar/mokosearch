@@ -1,0 +1,5 @@
+/build*/
+bench-data*/
+/.cache/
+.DS_Store
+compile_commands.json

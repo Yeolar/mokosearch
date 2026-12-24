@@ -1,0 +1,42 @@
+# Batch-size impact on updates and deletes, 2026-12-23
+# Same code as the before-A/B build (after 2026-12-22 copy reductions, before 2026-12-23 low-risk update optimizations).
+# 3 rounds each, randomized within each round: docs=5000, sync=1, batch 500/1000/5000.
+# update workload: updates=5000 deletes=0; delete workload: updates=0 deletes=5000.
+# === update ===
+round=1 bs=500
+update docs=5000 seconds=0.593 ops_per_sec=8433.275 shard_docs=5000
+round=1 bs=1000
+update docs=5000 seconds=0.475 ops_per_sec=10534.421 shard_docs=5000
+round=1 bs=5000
+update docs=5000 seconds=0.272 ops_per_sec=18414.649 shard_docs=5000
+round=2 bs=5000
+update docs=5000 seconds=0.274 ops_per_sec=18224.749 shard_docs=5000
+round=2 bs=1000
+update docs=5000 seconds=0.473 ops_per_sec=10569.800 shard_docs=5000
+round=2 bs=500
+update docs=5000 seconds=0.578 ops_per_sec=8647.691 shard_docs=5000
+round=3 bs=1000
+update docs=5000 seconds=0.475 ops_per_sec=10525.302 shard_docs=5000
+round=3 bs=500
+update docs=5000 seconds=0.584 ops_per_sec=8559.011 shard_docs=5000
+round=3 bs=5000
+update docs=5000 seconds=0.273 ops_per_sec=18290.380 shard_docs=5000
+# === delete ===
+round=1 bs=500
+delete ids=5000 removed=5000 seconds=0.307 ops_per_sec=16278.528 shard_docs=0
+round=1 bs=1000
+delete ids=5000 removed=5000 seconds=0.248 ops_per_sec=20154.762 shard_docs=0
+round=1 bs=5000
+delete ids=5000 removed=5000 seconds=0.162 ops_per_sec=30937.619 shard_docs=0
+round=2 bs=5000
+delete ids=5000 removed=5000 seconds=0.158 ops_per_sec=31570.457 shard_docs=0
+round=2 bs=1000
+delete ids=5000 removed=5000 seconds=0.249 ops_per_sec=20091.551 shard_docs=0
+round=2 bs=500
+delete ids=5000 removed=5000 seconds=0.305 ops_per_sec=16383.630 shard_docs=0
+round=3 bs=1000
+delete ids=5000 removed=5000 seconds=0.249 ops_per_sec=20067.661 shard_docs=0
+round=3 bs=500
+delete ids=5000 removed=5000 seconds=0.309 ops_per_sec=16177.305 shard_docs=0
+round=3 bs=5000
+delete ids=5000 removed=5000 seconds=0.156 ops_per_sec=32139.046 shard_docs=0

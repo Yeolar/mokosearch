@@ -1,0 +1,24 @@
+config docs=50000 vocab=50000 tokens=24 title_tokens=4 mode=batch batch_size=1000 seed=12345 sync=1 compact=1 workdir=build-release/bench-final-batch-50k
+corpus generation_s=0.345 docs=50000 term_entries=1392949 tokens=1400000
+open initial_ms=15.606
+index mode=batch docs=50000 batch_size=1000 seconds=7.268 docs_per_sec=6879.486 shard_docs=50000
+query get_document ops=5000 found=5000 seconds=0.017 ops_per_sec=291884.865 avg_us=3.426 checksum=30000
+query get_term_stats ops=10000 found=10000 seconds=0.007 ops_per_sec=1534831.073 avg_us=0.652
+query get_postings term=common df=50000 result=50000 iters=5 seconds=0.012 ms_per_op=2.440 ns_per_posting=48.800 checksum=250000
+query get_postings term=frequent df=25000 result=25000 iters=5 seconds=0.006 ms_per_op=1.118 ns_per_posting=44.714 checksum=125000
+query get_postings term=medium df=782 result=782 iters=5 seconds=0.000 ms_per_op=0.035 ns_per_posting=44.746 checksum=3910
+query get_postings term=rare df=13 result=13 iters=5 seconds=0.000 ms_per_op=0.002 ns_per_posting=128.200 checksum=65
+query get_postings term=t000001 df=17 result=17 iters=5 seconds=0.000 ms_per_op=0.002 ns_per_posting=105.882 checksum=85
+query get_postings term=missingterm df=0 result=0 iters=5 seconds=0.000 ms_per_op=0.001 ns_per_posting=0.000 checksum=0
+query list_terms prefix='' result=50008 iters=3 seconds=0.008 ms_per_op=2.686
+query list_terms prefix='t00' result=9999 iters=3 seconds=0.002 ms_per_op=0.565
+query list_terms prefix='t000' result=999 iters=3 seconds=0.000 ms_per_op=0.056
+query list_terms prefix='t000001' result=1 iters=3 seconds=0.000 ms_per_op=0.001
+query list_terms prefix='zzz' result=0 iters=3 seconds=0.000 ms_per_op=0.001
+storage after_index bytes=92438528 mib=88.156
+update docs=1000 seconds=0.389 ops_per_sec=2568.340 shard_docs=50000
+delete ids=500 removed=500 seconds=0.109 ops_per_sec=4575.472 shard_docs=49500
+storage after_changes bytes=123781120 mib=118.047
+compact seconds=0.086
+storage compacted bytes=55345152 mib=52.781
+reopen ms=0.251 shard_docs=49500

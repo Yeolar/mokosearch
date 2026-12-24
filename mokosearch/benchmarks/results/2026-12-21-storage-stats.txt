@@ -1,0 +1,34 @@
+# 5000-document storage comparison, 2026-12-21
+# Live page output below is from moko-lmdb-stats (mdb_env_info/mdb_stat) on kept environments.
+# compact_bytes is data.mdb size after mdb_env_copy2(MDB_CP_COMPACT); file_bytes is the original data.mdb.
+# Corpus: seed=12345, vocab=50000, body tokens=24, title tokens=4
+# baseline (previous per-document posting layout):
+file_bytes=16400384
+compact_bytes=14303232
+mapsize=1073741824 last_pgno=1000 last_txnid=5001 pagesize=16384
+meta: entries=4 depth=1 branch_pages=0 leaf_pages=1 overflow_pages=0
+docs: entries=5000 depth=2 branch_pages=1 leaf_pages=122 overflow_pages=0
+docids: entries=5000 depth=2 branch_pages=1 leaf_pages=15 overflow_pages=0
+postings: entries=139294 depth=2 branch_pages=1 leaf_pages=493 overflow_pages=0
+terms: entries=60737 depth=2 branch_pages=1 leaf_pages=150 overflow_pages=0
+docterms: entries=5000 depth=2 branch_pages=1 leaf_pages=84 overflow_pages=0
+# optimized sequential (one document per transaction, sync=1):
+file_bytes=11730944
+compact_bytes=9732096
+mapsize=1073741824 last_pgno=715 last_txnid=5001 pagesize=16384
+meta: entries=5 depth=1 branch_pages=0 leaf_pages=1 overflow_pages=0
+docs: entries=5000 depth=2 branch_pages=1 leaf_pages=122 overflow_pages=0
+docids: entries=5000 depth=2 branch_pages=1 leaf_pages=15 overflow_pages=0
+postings: entries=60919 depth=2 branch_pages=1 leaf_pages=215 overflow_pages=0
+terms: entries=60737 depth=2 branch_pages=1 leaf_pages=149 overflow_pages=0
+docterms: entries=5000 depth=2 branch_pages=1 leaf_pages=84 overflow_pages=0
+# optimized batch (500 documents per transaction, sync=1):
+file_bytes=22036480
+compact_bytes=10158080
+mapsize=1073741824 last_pgno=1344 last_txnid=11 pagesize=16384
+meta: entries=5 depth=1 branch_pages=0 leaf_pages=1 overflow_pages=0
+docs: entries=5000 depth=2 branch_pages=1 leaf_pages=122 overflow_pages=0
+docids: entries=5000 depth=2 branch_pages=1 leaf_pages=15 overflow_pages=0
+postings: entries=60835 depth=2 branch_pages=1 leaf_pages=214 overflow_pages=0
+terms: entries=60737 depth=2 branch_pages=1 leaf_pages=176 overflow_pages=0
+docterms: entries=5000 depth=2 branch_pages=1 leaf_pages=84 overflow_pages=0

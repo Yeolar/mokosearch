@@ -1,0 +1,95 @@
+# 2026-12-23 update-path low-risk optimizations and update-mode A/B
+# before: 2026-12-22 code (with copy reductions, without pair-skip/net-key/term-noop/sorted writes), built with the new benchmark options
+# after: 2026-12-23 code implementing pair-skip, net-key diff, term-stats no-op skip, sorted block writes, and --update-mode/--update-same
+# Common flags: --docs 5000 --deletes handled per workload --doc-queries 1 --term-lookups 1 --postings-iters 1 --list-iters 1 --mode batch --sync 1
+# update5000: --updates 5000 --update-mode batch --batch-size 1000
+# delete5000: --updates 0 --deletes 5000 --batch-size 1000
+# updatesame5000: --updates 5000 --update-same --update-mode batch --batch-size 1000
+# update200seq: --updates 200 --update-mode seq
+# update200batch: --updates 200 --update-mode batch --batch-size 200
+# 4 alternating rounds per workload.
+=== workload=update5000 ===
+round=1 side=before
+update docs=5000 seconds=0.500 ops_per_sec=10009.168 shard_docs=5000
+round=1 side=after
+update docs=5000 seconds=0.467 ops_per_sec=10712.768 shard_docs=5000
+round=2 side=after
+update docs=5000 seconds=0.465 ops_per_sec=10759.964 shard_docs=5000
+round=2 side=before
+update docs=5000 seconds=0.475 ops_per_sec=10517.485 shard_docs=5000
+round=3 side=before
+update docs=5000 seconds=0.484 ops_per_sec=10334.789 shard_docs=5000
+round=3 side=after
+update docs=5000 seconds=0.474 ops_per_sec=10539.323 shard_docs=5000
+round=4 side=after
+update docs=5000 seconds=0.496 ops_per_sec=10082.712 shard_docs=5000
+round=4 side=before
+update docs=5000 seconds=0.477 ops_per_sec=10480.609 shard_docs=5000
+=== workload=delete5000 ===
+round=1 side=before
+delete ids=5000 removed=5000 seconds=0.248 ops_per_sec=20151.804 shard_docs=0
+round=1 side=after
+delete ids=5000 removed=5000 seconds=0.244 ops_per_sec=20503.326 shard_docs=0
+round=2 side=after
+delete ids=5000 removed=5000 seconds=0.243 ops_per_sec=20560.267 shard_docs=0
+round=2 side=before
+delete ids=5000 removed=5000 seconds=0.248 ops_per_sec=20153.398 shard_docs=0
+round=3 side=before
+delete ids=5000 removed=5000 seconds=0.246 ops_per_sec=20353.234 shard_docs=0
+round=3 side=after
+delete ids=5000 removed=5000 seconds=0.247 ops_per_sec=20229.944 shard_docs=0
+round=4 side=after
+delete ids=5000 removed=5000 seconds=0.243 ops_per_sec=20564.665 shard_docs=0
+round=4 side=before
+delete ids=5000 removed=5000 seconds=0.247 ops_per_sec=20250.984 shard_docs=0
+=== workload=updatesame5000 ===
+round=1 side=before
+update docs=5000 seconds=0.339 ops_per_sec=14737.367 shard_docs=5000
+round=1 side=after
+update docs=5000 seconds=0.204 ops_per_sec=24477.243 shard_docs=5000
+round=2 side=after
+update docs=5000 seconds=0.201 ops_per_sec=24844.381 shard_docs=5000
+round=2 side=before
+update docs=5000 seconds=0.339 ops_per_sec=14769.413 shard_docs=5000
+round=3 side=before
+update docs=5000 seconds=0.338 ops_per_sec=14781.141 shard_docs=5000
+round=3 side=after
+update docs=5000 seconds=0.203 ops_per_sec=24630.506 shard_docs=5000
+round=4 side=after
+update docs=5000 seconds=0.201 ops_per_sec=24866.096 shard_docs=5000
+round=4 side=before
+update docs=5000 seconds=0.337 ops_per_sec=14817.960 shard_docs=5000
+=== workload=update200seq ===
+round=1 side=before
+update docs=200 seconds=1.780 ops_per_sec=112.360 shard_docs=5000
+round=1 side=after
+update docs=200 seconds=1.772 ops_per_sec=112.868 shard_docs=5000
+round=2 side=after
+update docs=200 seconds=1.770 ops_per_sec=112.989 shard_docs=5000
+round=2 side=before
+update docs=200 seconds=1.787 ops_per_sec=111.911 shard_docs=5000
+round=3 side=before
+update docs=200 seconds=1.787 ops_per_sec=111.911 shard_docs=5000
+round=3 side=after
+update docs=200 seconds=1.778 ops_per_sec=112.493 shard_docs=5000
+round=4 side=after
+update docs=200 seconds=1.785 ops_per_sec=112.065 shard_docs=5000
+round=4 side=before
+update docs=200 seconds=1.777 ops_per_sec=112.527 shard_docs=5000
+=== workload=update200batch ===
+round=1 side=before
+update docs=200 seconds=0.038 ops_per_sec=5287.765 shard_docs=5000
+round=1 side=after
+update docs=200 seconds=0.039 ops_per_sec=5139.423 shard_docs=5000
+round=2 side=after
+update docs=200 seconds=0.039 ops_per_sec=5146.730 shard_docs=5000
+round=2 side=before
+update docs=200 seconds=0.041 ops_per_sec=4912.793 shard_docs=5000
+round=3 side=before
+update docs=200 seconds=0.040 ops_per_sec=5045.228 shard_docs=5000
+round=3 side=after
+update docs=200 seconds=0.040 ops_per_sec=4938.510 shard_docs=5000
+round=4 side=after
+update docs=200 seconds=0.040 ops_per_sec=5035.167 shard_docs=5000
+round=4 side=before
+update docs=200 seconds=0.040 ops_per_sec=4944.743 shard_docs=5000

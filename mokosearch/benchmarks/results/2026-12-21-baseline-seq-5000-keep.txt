@@ -1,0 +1,20 @@
+config docs=5000 vocab=50000 tokens=24 title_tokens=4 mode=seq batch_size=500 seed=12345 workdir=/tmp/moko-baseline-env-5000
+corpus generation_s=0.038 docs=5000 term_entries=139294 tokens=140000
+open initial_ms=7.274
+index mode=seq docs=5000 seconds=45.888 docs_per_sec=108.961 shard_docs=5000
+query get_document ops=1 found=1 seconds=0.000 ops_per_sec=17492.609 avg_us=57.167 checksum=6
+query get_term_stats ops=1 found=1 seconds=0.000 ops_per_sec=129032.258 avg_us=7.750
+query get_postings term=common df=5000 result=5000 iters=1 seconds=0.000 ms_per_op=0.369 ns_per_posting=73.858 checksum=5000
+query get_postings term=frequent df=2500 result=2500 iters=1 seconds=0.000 ms_per_op=0.167 ns_per_posting=66.783 checksum=2500
+query get_postings term=medium df=79 result=79 iters=1 seconds=0.000 ms_per_op=0.006 ns_per_posting=80.165 checksum=79
+query get_postings term=rare df=2 result=2 iters=1 seconds=0.000 ms_per_op=0.003 ns_per_posting=1479.500 checksum=2
+query get_postings term=t000001 df=3 result=3 iters=1 seconds=0.000 ms_per_op=0.001 ns_per_posting=389.000 checksum=3
+query get_postings term=missingterm df=0 result=0 iters=1 seconds=0.000 ms_per_op=0.001 ns_per_posting=0.000 checksum=0
+query list_terms prefix='' result=44129 iters=1 seconds=0.003 ms_per_op=2.629
+query list_terms prefix='t00' result=8825 iters=1 seconds=0.000 ms_per_op=0.445
+query list_terms prefix='t000' result=889 iters=1 seconds=0.000 ms_per_op=0.043
+query list_terms prefix='t000001' result=1 iters=1 seconds=0.000 ms_per_op=0.001
+query list_terms prefix='zzz' result=0 iters=1 seconds=0.000 ms_per_op=0.001
+storage after_index bytes=16400384 mib=15.641
+storage after_changes bytes=16400384 mib=15.641
+reopen ms=0.235 shard_docs=5000

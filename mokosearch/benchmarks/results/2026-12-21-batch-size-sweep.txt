@@ -1,0 +1,17 @@
+# Batch-size sweep, 2026-12-21
+# Command: moko-bench --docs 5000 --updates 0 --deletes 0 --doc-queries 100 --term-lookups 100 --postings-iters 1 --list-iters 1 --mode batch --sync 1 --workdir build-release/bench-sweep-<N>
+=== batch_size=50 ===
+index mode=batch docs=5000 batch_size=50 seconds=2.398 docs_per_sec=2085.366 shard_docs=5000
+storage after_index bytes=22347776 mib=21.312
+=== batch_size=100 ===
+index mode=batch docs=5000 batch_size=100 seconds=1.224 docs_per_sec=4085.104 shard_docs=5000
+storage after_index bytes=22331392 mib=21.297
+=== batch_size=250 ===
+index mode=batch docs=5000 batch_size=250 seconds=0.765 docs_per_sec=6535.059 shard_docs=5000
+storage after_index bytes=22953984 mib=21.891
+=== batch_size=500 ===
+index mode=batch docs=5000 batch_size=500 seconds=0.613 docs_per_sec=8161.979 shard_docs=5000
+storage after_index bytes=22036480 mib=21.016
+=== batch_size=1000 ===
+index mode=batch docs=5000 batch_size=1000 seconds=0.444 docs_per_sec=11272.191 shard_docs=5000
+storage after_index bytes=20971520 mib=20.000
