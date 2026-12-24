@@ -1,11 +1,11 @@
-#include "storage/StorageCodec.h"
+#include "moko/storage/StorageCodec.h"
 
 #include <limits>
 #include <stdexcept>
 #include <utility>
 
 #include "moko/base/Varint.h"
-#include "storage/Keys.h"
+#include "moko/storage/Keys.h"
 
 namespace moko {
 namespace storage {

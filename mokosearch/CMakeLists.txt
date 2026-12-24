@@ -20,20 +20,19 @@ add_subdirectory(
   "${CMAKE_CURRENT_BINARY_DIR}/lmdb")
 
 add_library(moko STATIC
-  src/record/DataType.cpp
-  src/record/Value.cpp
-  src/record/FieldMeta.cpp
-  src/record/RecordMeta.cpp
-  src/record/RecordLayout.cpp
-  src/record/RecordCodec.cpp
-  src/storage/Keys.cpp
-  src/storage/StorageCodec.cpp
-  src/storage/Lmdb.cpp
-  src/storage/Shard.cpp)
+  moko/record/DataType.cpp
+  moko/record/Value.cpp
+  moko/record/FieldMeta.cpp
+  moko/record/RecordMeta.cpp
+  moko/record/RecordLayout.cpp
+  moko/record/RecordCodec.cpp
+  moko/storage/Keys.cpp
+  moko/storage/StorageCodec.cpp
+  moko/storage/Lmdb.cpp
+  moko/storage/Shard.cpp)
 
 target_include_directories(moko
-  PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
-  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(moko PUBLIC lmdb Threads::Threads)
 target_compile_options(moko PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -42,17 +41,20 @@ if(MOKO_BUILD_TESTS)
   find_package(GTest QUIET)
   if(GTest_FOUND)
     add_executable(moko-tests
-      tests/ValueTest.cpp
-      tests/VarintTest.cpp
-      tests/RecordCodecTest.cpp
-      tests/KeysTest.cpp
-      tests/StorageCodecTest.cpp
-      tests/ShardTest.cpp)
+      moko/base/tests/VarintTest.cpp
+      moko/record/tests/DataTypeTest.cpp
+      moko/record/tests/FieldMetaTest.cpp
+      moko/record/tests/RecordMetaTest.cpp
+      moko/record/tests/RecordLayoutTest.cpp
+      moko/record/tests/RecordCodecTest.cpp
+      moko/record/tests/ValueTest.cpp
+      moko/storage/tests/KeysTest.cpp
+      moko/storage/tests/LmdbTest.cpp
+      moko/storage/tests/StorageCodecTest.cpp
+      moko/storage/tests/ShardTest.cpp)
     target_link_libraries(moko-tests PRIVATE
       moko
       GTest::gtest_main)
-    target_include_directories(moko-tests PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_compile_options(moko-tests PRIVATE -Wall -Wextra -Wpedantic)
     include(GoogleTest)
     gtest_discover_tests(moko-tests)

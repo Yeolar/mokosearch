@@ -13,14 +13,17 @@ query parsing, ranking and the network API are later layers.
 
 | Path | Contents |
 | --- | --- |
-| `include/moko/record/` | `Value`, field/record metadata, record layout and codec. |
-| `include/moko/storage/` | Public `Shard` API. |
-| `include/moko/base/` | Varint helpers. |
-| `src/record/` | Record layout and encoding implementation. |
-| `src/storage/` | Key/codec helpers, LMDB wrapper and shard implementation. |
-| `tests/` | Unit, persistence, concurrency and corruption tests. |
+| `moko/base/` | Header-only varint helpers; tests under `moko/base/tests/`. |
+| `moko/record/` | `Value`, field/record metadata, layout/codec headers and implementations; tests under `moko/record/tests/`. |
+| `moko/storage/` | `Shard` API/implementation, key/codec helpers and LMDB wrapper; tests under `moko/storage/tests/`. |
 | `benchmarks/` | Benchmark program, LMDB page-statistics inspector and raw result files. |
 | `../docs/` | Performance evaluation and comparison with other engines. |
+
+Headers and `.cpp` implementations live side by side in each `moko/*` directory.
+Each implementation file has a corresponding unit test in the adjacent `tests/`
+directory (for example `moko/storage/Shard.cpp` and
+`moko/storage/tests/ShardTest.cpp`; the header-only `moko/base/Varint.h` has
+`moko/base/tests/VarintTest.cpp`).
 
 ## Forward store
 
