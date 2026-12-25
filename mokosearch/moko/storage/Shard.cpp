@@ -906,6 +906,52 @@ std::optional<StoredDocument> Shard::getDocument(std::string_view id) const {
   return document;
 }
 
+std::optional<Value> Shard::getDocumentByOrdinal(uint64_t ordinal) const {
+  Impl& impl = *impl_;
+  storage::LmdbTxn txn(impl.env.get(), false);
+  std::string_view record;
+  if (!storage::lmdbGetView(txn.get(), impl.docsDbi(),
+                            storage::keys::docKey(ordinal), &record)) {
+    return std::nullopt;
+  }
+  return impl.codec.decode(record);
+}
+
+std::vector<uint64_t> Shard::listDocumentOrdinals() const {
+  Impl& impl = *impl_;
+  storage::LmdbTxn txn(impl.env.get(), false);
+  storage::LmdbCursor cursor(txn.get(), impl.docsDbi());
+  MDB_val key{0, nullptr};
+  MDB_val data{0, nullptr};
+  int rc = mdb_cursor_get(cursor.get(), &key, &data, MDB_FIRST);
+  if (rc != 0 && rc != MDB_NOTFOUND) {
+    throw std::runtime_error(storage::lmdbError("cursor first", rc));
+  }
+
+  std::vector<uint64_t> result;
+  uint64_t last = 0;
+  bool haveLast = false;
+  while (rc == 0) {
+    if (key.mv_size != sizeof(uint64_t)) {
+      corruption("malformed document ordinal key");
+    }
+    const uint64_t ordinal =
+        storage::keys::readBE64(static_cast<const char*>(key.mv_data));
+    if (haveLast && ordinal <= last) {
+      corruption("document ordinals are out of order");
+    }
+    last = ordinal;
+    haveLast = true;
+    result.push_back(ordinal);
+    rc = mdb_cursor_get(cursor.get(), &key, &data, MDB_NEXT);
+    if (rc == MDB_NOTFOUND) break;
+    if (rc != 0) {
+      throw std::runtime_error(storage::lmdbError("cursor next", rc));
+    }
+  }
+  return result;
+}
+
 std::vector<Posting> Shard::getPostings(std::string_view field,
                                         std::string_view term) const {
   Impl& impl = *impl_;

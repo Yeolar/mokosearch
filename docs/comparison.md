@@ -1,9 +1,13 @@
 # mokosearch 与 Elasticsearch / Meilisearch 对比
 
 > 对比日期：2026-12-21。Elasticsearch 9.6.0（Lucene 10.5.x、JDK 27）与
-> Meilisearch 1.60.2 为当时的最新稳定版本。mokosearch 当前是可嵌入的
+> Meilisearch 1.60.2 为当时的最新稳定版本。对比时 mokosearch 是可嵌入的
 > 存储/索引内核，尚未实现分析器、查询执行器和 HTTP 服务；本文比较的是
 > 架构和功能宽度，不把不同层面的性能数字直接并列。
+>
+> 更新（2026-12-24）：mokosearch 已实现第一阶段检索语义层（analyzer、
+> 查询解析/执行、BM25），详见 [search.md](search.md)。下文矩阵中相关行已
+> 同步为当前能力；性能数字仍是存储内核基准，不含分析/查询开销。
 
 ## 结论
 
@@ -15,10 +19,11 @@
   更新通过异步任务队列和批处理完成；分片/复制属于 Enterprise Edition。[7][8][9][10]
 - **mokosearch** 目前处在更底层的位置：LMDB 上的正排记录、带 term id 的
   倒排字典、按 128 个 posting 分块的 delta 编码 posting block、原子批量
-  写入和压缩。它已经是一个可用的存储内核，但离“搜索引擎”还差整层分析、
-  查询、排序、协议和分布式能力。与 Meilisearch 一样选择 LMDB 和内联更新
-  路线，不依赖 segment/merge；这让实现简洁，但大规模更新和查询期优化需要
-  后续补上。
+  写入和压缩；2026-12-24 已补齐基础 analyzer、布尔/短语/前缀/字段查询和
+  BM25。它已经是一个可用的存储与词法检索内核，但离完整“搜索引擎”还差
+  filter/sort/facet、highlight、typo/同义词、协议和分布式能力。与
+  Meilisearch 一样选择 LMDB 和内联更新路线，不依赖 segment/merge；这让
+  实现简洁，但大规模更新和查询期优化需要后续补上。
 
 ## 架构对比
 
@@ -35,8 +40,8 @@
 | 事务/一致性 | 单文档或一个 `WriteBatch` 内原子，其他写入串行 | 单文档原子；没有跨文档 ACID | 单批内原子，任务系统负责调度 |
 | 压缩 | LMDB 写时复制；`compactTo` 把 live pages 写到新环境 | 自动 segment merge，回收删除/旧版本 | LMDB 不自动缩小，手动 compact |
 | schema | 静态 schema；不支持演进 | 动态/显式 mapping、模板 | schemaless，推断字段 |
-| 分析器 | 无（调用方直接提供 term/position） | 内置/自定义分析器、语言分析器、同义词等 | Charabia 分词/规范化、语言支持、同义词；不支持自定义分析链 |
-| 查询/排序 | 只有 postings/term 读取原语 | 完整 DSL、BM25、聚合、script、向量/地理 | 搜索 API、ranking rules、filter/facet/sort、高亮、typo 等 |
+| 分析器 | 部分（standard / cjk-bigram / english；无同义词） | 内置/自定义分析器、语言分析器、同义词等 | Charabia 分词/规范化、语言支持、同义词；不支持自定义分析链 |
+| 查询/排序 | 部分（布尔、短语、前缀、字段、BM25；无 filter/sort/facet） | 完整 DSL、BM25、聚合、script、向量/地理 | 搜索 API、ranking rules、filter/facet/sort、高亮、typo 等 |
 | 扩展性 | 当前只有单环境 API | 分片、副本、快照、跨集群 | CE 快照/转储；EE 分片/复制 |
 | 安全/观测 | 无 | RBAC、TLS、审计、监控、ILM 等 | API key、tenant token、TLS；无完整 RBAC/SSO |
 
@@ -46,20 +51,20 @@ Meilisearch/milli 见 [7][8][9][10][11]；Elasticsearch 批量摄入见 [6]。
 ## 通用性矩阵
 
 “通用性”指用户能否直接用它将文档变成可查询、可排序、可运维的搜索服务。
-mokosearch 当前定位为内核，因此大量能力是“否”，这是下一阶段要补齐的
-工作，不应理解为永久限制。
+mokosearch 当前定位为内核，已具备基础词法查询能力，但大量能力仍是“否”；
+这是下一阶段要补齐的工作，不应理解为永久限制。
 
 | 能力 | mokosearch | Elasticsearch | Meilisearch |
 | --- | --- | --- | --- |
 | 操作/映射；动态字段 | 否，仅静态 C++ schema | 是（显式/动态 mapping、模板） | 是（schemaless/推断；嵌套扁平化） |
 | schema 演进 | 否 | 部分（加字段常见；类型变更需 reindex） | 是（schemaless、异步 settings；部分需 reindex） |
-| 分析器/分词/语言 | 否 | 是（内置/自定义/语言分析器） | 部分（Charabia、语言/分隔符/字典） |
-| stemming | 否 | 是 | 无独立 stemmer 配置（Charabia 做分词/规范化；按官方文档） |
-| 停用词/同义词 | 否 | 是 | 是（停用词/同义词） |
-| 查询语法：布尔/短语/前缀/模糊/字段 | 否 | 是（Query DSL、query_string、ES\|QL 等） | 部分（短语、前缀、typo、字段搜索等；无完整布尔 DSL） |
+| 分析器/分词/语言 | 部分（standard / cjk-bigram / english；无同义词、可插拔分析链） | 是（内置/自定义/语言分析器） | 部分（Charabia、语言/分隔符/字典） |
+| stemming | 部分（english 简单复数归一化；无语言级 stemmer） | 是 | 无独立 stemmer 配置（Charabia 做分词/规范化；按官方文档） |
+| 停用词/同义词 | 部分（english 停用词；无同义词） | 是 | 是（停用词/同义词） |
+| 查询语法：布尔/短语/前缀/模糊/字段 | 部分（布尔、短语、前缀、字段、`*`；无模糊） | 是（Query DSL、query_string、ES\|QL 等） | 部分（短语、前缀、typo、字段搜索等；无完整布尔 DSL） |
 | filter/facet/sort | 否 | 是 | 是 |
 | highlight/snippet | 否 | 是 | 是 |
-| BM25/相关性排序 | 否 | 是（BM25、可配置 similarity/script score） | 无 BM25；使用 ranking rules（词数、typo、位置、排序等） |
+| BM25/相关性排序 | 基础 BM25（字段权重、phrase boost；无持久化字段长度/explain） | 是（BM25、可配置 similarity/script score） | 无 BM25；使用 ranking rules（词数、typo、位置、排序等） |
 | typo/fuzzy | 否 | 是 | 是 |
 | 向量/混合检索 | 否 | 是（dense/sparse、kNN、semantic 等） | 是（Hannoy、embedder、hybrid） |
 | geo | 否 | 是 | 是 |
@@ -84,8 +89,9 @@ mokosearch 的基准数字在 [performance.md](performance.md)：
 - 5,000 文档、批量 500：索引约 0.51–0.56 s（8,870–9,870 docs/s，两次运行）；
   50,000 文档、批量 1,000：索引 7.268 s（6,879 docs/s，单次运行）。
 - 这两个数字是**已分词 postings 直接写入**的进程内吞吐，不含 JSON 解析、
-  分析器、BM25、HTTP、refresh、事务日志或副本复制。它衡量的是存储内核；
-  不能直接与 Elasticsearch/Meilisearch 的服务端“文档写入速度”对比。
+  分析器、BM25、HTTP、refresh、事务日志或副本复制；即使搜索层已实现，
+  这些数字仍只衡量存储内核，不能直接与 Elasticsearch/Meilisearch 的服务端
+  “文档写入速度”对比。
 - 5,000 文档时 `getPostings(common)` 约 37–45 ns/posting、`getDocument`
   约 2.2–2.4 µs（2026-12-22 直读优化后约 1.5–1.6 µs）；50,000 文档时分别
   约 44.7–48.8 ns/posting 和 3.43 µs。
@@ -128,22 +134,25 @@ mokosearch 的基准数字在 [performance.md](performance.md)：
 - 单文档/批量事务保证正排、倒排、词典统计和文档计数一致；损坏数据有基本
   校验；
 - term id、posting block 和 `compactTo` 为后续 query layer 和运维留了空间。
+  2026-12-24 已在其上实现第一阶段检索语义层（见 [search.md](search.md)）。
 
 作为**通用搜索引擎**，目前还远远不够：
 
-- 没有分析器、查询、排序和打分，不能直接完成用户搜索；
+- 已有基础分析、查询和 BM25，但还没有 filter/sort/facet、highlight、
+  typo/同义词和 explain；
 - 没有 JSON 文档模型、动态字段、schema 演进和通用写入协议；
-- 没有 filter/facet/sort/高亮/typo/向量/geo 等搜索平台常规能力；
+- 没有向量/geo 等搜索平台常规能力；
 - 没有 HTTP API、索引管理、快照、分片副本、鉴权、监控和生态集成。
 
 ## 建议的下一步
 
-1. **文档/分析器**：JSON/NDJSON 写入、字段映射和主键、ASCII/CJK 分词、
-   大小写/停用词/同义词、位置计算；这是从存储内核变成搜索引擎的第一步。
-2. **查询与排序**：term/AND/OR/NOT、短语（positions）、前缀、字段查询；
-   filter/sort/facet；BM25（需要字段长度统计）；流式 posting 迭代和
+1. **已完成（2026-12-24）**：基础 analyzer、term/AND/OR/NOT、短语、前缀、
+   字段查询、`*`/`field:*` 和 BM25；详见 [search.md](search.md)。
+2. **查询与排序扩展**：typed filter、sort、facet、字段投影；highlight/snippet；
+   同义词、typo、explain；持久化字段长度统计；流式 posting 迭代和
    top-k/early-exit。
-3. **服务化**：HTTP JSON API、索引管理、错误模型、可观测性和恢复；
+3. **服务化**：JSON/NDJSON 写入、字段映射与主键、HTTP JSON API、索引管理、
+   错误模型、可观测性和恢复；
    之后再考虑 console。
 4. **规模与存储优化**：posting block 合并/后台压缩、block-max/skip data、
    词表前缀压缩或 FST、位置按需读取、bitmap 候选集；若单机从几百 GB 继续

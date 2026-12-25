@@ -1,13 +1,16 @@
-# mokosearch — storage and indexing core
+# mokosearch — storage, indexing and lexical search core
 
 `mokosearch/` is the C++17 engine module. It provides a forward document
 store and an inverted index in one LMDB environment per shard, with atomic
-single-document and batched writes. The library target is `moko` and the
-public namespace is `moko`.
+single-document and batched writes, plus a lexical search semantics layer
+(`moko/search`): field analysis, query parsing/execution and BM25 ranking.
+The library target is `moko` and the public namespace is `moko`.
 
-The design is deliberately small: the engine currently owns schema, record
-encoding, posting storage, document/term lookup and durability. Text analysis,
-query parsing, ranking and the network API are later layers.
+The engine currently owns schema, record encoding, posting storage,
+document/term lookup, durability, indexing-time analysis and lexical
+retrieval. Typed filters, sorting, facets, highlighting, JSON/HTTP APIs and
+distributed features are later layers; see
+[`../docs/search.md`](../docs/search.md) for semantics and the roadmap.
 
 ## Source layout
 
@@ -15,9 +18,10 @@ query parsing, ranking and the network API are later layers.
 | --- | --- |
 | `moko/base/` | Header-only varint helpers; tests under `moko/base/tests/`. |
 | `moko/record/` | `Value`, field/record metadata, layout/codec headers and implementations; tests under `moko/record/tests/`. |
+| `moko/search/` | `SearchEngine`, analyzers, query parser/executor and BM25; tests under `moko/search/tests/`. |
 | `moko/storage/` | `Shard` API/implementation, key/codec helpers and LMDB wrapper; tests under `moko/storage/tests/`. |
 | `benchmarks/` | Benchmark program, LMDB page-statistics inspector and raw result files. |
-| `../docs/` | Performance evaluation and comparison with other engines. |
+| `../docs/` | Performance evaluation, comparison with other engines and search semantics. |
 
 Headers and `.cpp` implementations live side by side in each `moko/*` directory.
 Each implementation file has a corresponding unit test in the adjacent `tests/`
@@ -247,14 +251,61 @@ batch.upsertDocument("doc-1", document, postings);
 batch.commit();
 
 auto stored = shard.getDocument("doc-1");
+auto fields = shard.getDocumentByOrdinal(0);
+auto ordinals = shard.listDocumentOrdinals();
 auto postings = shard.getPostings("body", "hello");
 auto stats = shard.getTermStats("body", "hello");
 auto terms = shard.listTerms("body", "he");
 shard.compactTo("/var/lib/moko/shard-0-compact");
 ```
 
-Frequencies and positions are supplied by the caller; an analyzer that
-produces them is a later step.
+Frequencies and positions are supplied by the caller at the `Shard` layer.
+`SearchEngine` builds them from raw fields at indexing time and executes
+queries on top of the same shard.
+
+## Search semantics
+
+`moko::search::SearchEngine` wraps a `Shard` and adds a lexical retrieval
+layer:
+
+- **Analysis**: `standard`, `cjk-bigram` and `english` analyzers, configured
+  per searchable field and shared by indexing and query execution. String
+  arrays are supported; positions prevent phrases from spanning array items.
+- **Indexing**: `putDocument(Value)` extracts the scalar string primary key
+  and writes analyzed postings atomically through `Shard`. Updates and
+  removals reuse the existing posting/diff machinery.
+- **Query semantics**: terms, phrases, prefix terms, field-scoped terms,
+  phrases and groups, `AND`/`OR`/`NOT`, unary `-`, parentheses, `*`,
+  field-existence (`field:*`) and configurable default operator.
+- **Ranking**: posting-driven boolean/phrase execution with BM25
+  (`k1`, `b`), per-field weights and a phrase boost. Hits are ordered by
+  score descending then internal doc id; `total`, `limit` and `offset` drive
+  pagination, and each hit contains the full forward record.
+- **Diagnostics**: malformed query syntax, unknown/non-searchable fields and
+  truncated prefix expansions are reported as warnings.
+
+```cpp
+moko::search::SearchOptions options;
+options.schema = schema;
+options.primaryKey = "id";
+options.fields = {
+    {"title", moko::search::AnalyzerType::Standard, 2.0},
+    {"body", moko::search::AnalyzerType::CjkBigram, 1.0},
+};
+
+moko::search::SearchEngine engine("/var/lib/moko/shard-0", options);
+engine.putDocument(document);
+
+moko::search::SearchRequest request;
+request.query = "title:(retrieval OR search) -draft \"exact phrase\"";
+auto response = engine.search(request);
+```
+
+Field scoping is written as `name:`. A term node is OR over the tokens
+produced by its analyzer (for example CJK bigrams); quote the text to require
+adjacent tokens. `a -b` means `a AND NOT b`. See
+[`../docs/search.md`](../docs/search.md) for the full grammar, BM25 formula,
+warnings, configuration rules and roadmap.
 
 ## Build, test and benchmark
 
@@ -275,17 +326,27 @@ word boundaries, record corruption, key ordering/escaping, posting block
 codec validation, shard persistence/reopen, batch upsert/removal and rollback,
 multi-block posting lists, empty/binary terms across block deletion, a
 randomized model-consistency test, concurrency, compaction, decoder limits and
-rejection of unrelated LMDB environments. See [benchmarks/](benchmarks/) for
-the benchmark program and raw results; evaluation is in
+rejection of unrelated LMDB environments. Search-layer tests cover analyzer
+modes, query grammar and precedence, boolean/phrase/prefix/field semantics,
+BM25 ranking, pagination, updates/deletes/reopen and option/document
+validation. See [benchmarks/](benchmarks/) for the benchmark program and raw
+results; evaluation is in
 [../docs/performance.md](../docs/performance.md) and
 [../docs/comparison.md](../docs/comparison.md).
 
 ## Limits and next steps
 
-- No analyzer/tokenizer, query parser, query execution, BM25/ranking,
-  filtering, facets, highlighting, typo tolerance, geo or vector search yet.
-- No JSON document parser or HTTP API; callers construct `Value` and postings
-  directly. No dynamic fields or schema evolution.
+- Search semantics currently cover lexical retrieval only: typed
+  filtering, sorting, field projection, facets, highlighting/snippets, typo
+  tolerance, synonyms, explain, geo and vector search are not implemented yet.
+  See [`../docs/search.md`](../docs/search.md) for the planned phases.
+- Search configuration is not persisted in the shard; reopen with the same
+  schema, analyzers and field configuration used for indexing. No JSON
+  document parser or HTTP API; callers construct `Value` directly. No dynamic
+  fields or schema evolution.
+- Query execution currently reads field lengths from forward records and uses
+  separate read transactions per `Shard` call; persistent field-length stats
+  and a single read snapshot per query are planned optimizations.
 - No posting-list iterator/streaming API; `getPostings` returns all postings.
 - Underfilled posting blocks are not merged; background/index compaction is
   not automatic.

@@ -128,6 +128,74 @@ class ShardTest : public ::testing::Test {
   std::filesystem::path compactPath_;
 };
 
+TEST_F(ShardTest, OrdinalLookupAndListing) {
+  {
+    Shard empty(path_.string(), makeSchema());
+    EXPECT_TRUE(empty.listDocumentOrdinals().empty());
+    EXPECT_FALSE(empty.getDocumentByOrdinal(0).has_value());
+  }
+  std::filesystem::remove_all(path_);
+
+  {
+    Shard shard(path_.string(), makeSchema());
+    shard.upsertDocument(
+        "doc-b", makeDocument("doc-b", "second", "body b", 2, false,
+                              Value::array({})));
+    shard.upsertDocument(
+        "doc-a", makeDocument("doc-a", "first", "body a", 1, true,
+                              Value::array({"tag"})));
+
+    std::vector<uint64_t> ordinals = shard.listDocumentOrdinals();
+    ASSERT_EQ(ordinals.size(), 2u);
+    EXPECT_EQ(ordinals[0], 0u);
+    EXPECT_EQ(ordinals[1], 1u);
+
+    const auto first = shard.getDocumentByOrdinal(0);
+    ASSERT_TRUE(first.has_value());
+    EXPECT_EQ(first->find("id")->asString(), "doc-b");
+    EXPECT_EQ(first->find("title")->asString(), "second");
+    const auto second = shard.getDocumentByOrdinal(1);
+    ASSERT_TRUE(second.has_value());
+    EXPECT_EQ(second->find("id")->asString(), "doc-a");
+    EXPECT_FALSE(shard.getDocumentByOrdinal(2).has_value());
+
+    // Updating a document preserves its ordinal and replaces the record.
+    shard.upsertDocument(
+        "doc-b", makeDocument("doc-b", "updated", "body b2", 9, true,
+                              Value::array({"new"})));
+    ordinals = shard.listDocumentOrdinals();
+    ASSERT_EQ(ordinals.size(), 2u);
+    EXPECT_EQ(ordinals[0], 0u);
+    const auto updated = shard.getDocumentByOrdinal(0);
+    ASSERT_TRUE(updated.has_value());
+    EXPECT_EQ(updated->find("title")->asString(), "updated");
+    EXPECT_EQ(updated->find("views")->asInt(), 9);
+
+    // Removing an ordinal leaves a gap; later documents do not reuse it.
+    EXPECT_TRUE(shard.removeDocument("doc-a"));
+    ordinals = shard.listDocumentOrdinals();
+    ASSERT_EQ(ordinals.size(), 1u);
+    EXPECT_EQ(ordinals[0], 0u);
+    EXPECT_FALSE(shard.getDocumentByOrdinal(1).has_value());
+    shard.upsertDocument(
+        "doc-c", makeDocument("doc-c", "third", "body c", 3, false,
+                              Value::array({})));
+    ordinals = shard.listDocumentOrdinals();
+    ASSERT_EQ(ordinals.size(), 2u);
+    EXPECT_EQ(ordinals[0], 0u);
+    EXPECT_EQ(ordinals[1], 2u);
+  }
+
+  Shard reopened(path_.string(), makeSchema());
+  const std::vector<uint64_t> ordinals = reopened.listDocumentOrdinals();
+  ASSERT_EQ(ordinals.size(), 2u);
+  EXPECT_EQ(ordinals[0], 0u);
+  EXPECT_EQ(ordinals[1], 2u);
+  ASSERT_TRUE(reopened.getDocumentByOrdinal(2).has_value());
+  EXPECT_EQ(reopened.getDocumentByOrdinal(2)->find("id")->asString(), "doc-c");
+  EXPECT_FALSE(reopened.getDocumentByOrdinal(1).has_value());
+}
+
 TEST_F(ShardTest, ForwardAndInvertedBasics) {
   Shard shard(path_.string(), makeSchema());
   EXPECT_EQ(shard.documentCount(), 0u);

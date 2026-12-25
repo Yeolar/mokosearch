@@ -26,6 +26,9 @@ add_library(moko STATIC
   moko/record/RecordMeta.cpp
   moko/record/RecordLayout.cpp
   moko/record/RecordCodec.cpp
+  moko/search/Analyzer.cpp
+  moko/search/Query.cpp
+  moko/search/SearchEngine.cpp
   moko/storage/Keys.cpp
   moko/storage/StorageCodec.cpp
   moko/storage/Lmdb.cpp
@@ -48,6 +51,9 @@ if(MOKO_BUILD_TESTS)
       moko/record/tests/RecordLayoutTest.cpp
       moko/record/tests/RecordCodecTest.cpp
       moko/record/tests/ValueTest.cpp
+      moko/search/tests/AnalyzerTest.cpp
+      moko/search/tests/QueryTest.cpp
+      moko/search/tests/SearchEngineTest.cpp
       moko/storage/tests/KeysTest.cpp
       moko/storage/tests/LmdbTest.cpp
       moko/storage/tests/StorageCodecTest.cpp

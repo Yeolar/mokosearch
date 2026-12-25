@@ -2,6 +2,10 @@
 
 > 评估日期：2026-12-21。硬件与单次运行数据，结果用于指导后续实现，不等同于
 > Elasticsearch / Meilisearch 的端到端全文检索基准。
+>
+> 更新（2026-12-24）：检索语义层已实现 analyzer、查询解析/执行和 BM25，
+> 见 [search.md](search.md)。本文数字仍只衡量存储/索引内核，不包含分析器和
+> 查询执行开销；搜索层尚未纳入本文基准。
 
 ## 结论摘要
 
@@ -19,9 +23,10 @@
   0.346 ms 降到约 0.18–0.22 ms（约 1.5–1.9x）。
 - **50,000 文档规模**下，batch 1,000 索引 7.27 s（6,879 docs/s），压缩后数据
   52.78 MiB，`getPostings` 返回 50,000 个 posting 用时 2.44 ms（约 49 ns/posting）。
-- **通用性缺口仍然很大**。当前是存储/索引内核，不是完整的搜索引擎：没有
-  analyzer、查询 DSL、BM25/排序、filter/facet/sort、高亮、JSON/HTTP API、
-  分布式能力。详见 [comparison.md](comparison.md)。
+- **通用性缺口仍然很大**。本次评估时仍是存储/索引内核；后续已实现基础
+  analyzer/查询/BM25（见 [search.md](search.md)），但 filter/facet/sort、
+  高亮、JSON/HTTP API、分布式能力仍未实现，且搜索层尚未纳入本文基准。
+  详见 [comparison.md](comparison.md)。
 
 ## 环境与负载
 
@@ -315,7 +320,9 @@ posting 扫描仍保持约 45–49 ns/posting。
    `compactTo()`；
 4. 读取 `getPostings` 返回全量结果；没有流式迭代器、top-k 提前结束、
    postings skip/block-max、term 前缀索引等查询层优化；
-5. 没有 analyzer/打分/查询执行器，端到端搜索延迟尚未测量。
+5. 本次评估没有 analyzer/打分/查询执行器；检索语义层现已实现（见
+   [search.md](search.md)），但端到端搜索延迟尚未测量，本文基准也不含
+   分析/查询开销。
 
 ## 复现
 

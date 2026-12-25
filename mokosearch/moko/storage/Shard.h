@@ -156,6 +156,15 @@ class Shard {
   /// over-long id.
   std::optional<StoredDocument> getDocument(std::string_view id) const;
 
+  /// Returns the forward record stored under an internal document ordinal,
+  /// such as the `docId` values returned in postings. The external id is not
+  /// stored in the record itself; use `getDocument(id)` if it is needed.
+  std::optional<Value> getDocumentByOrdinal(uint64_t ordinal) const;
+
+  /// Lists all live internal document ordinals in ascending order. Ordinals
+  /// are stable across updates and are not reused after removal.
+  std::vector<uint64_t> listDocumentOrdinals() const;
+
   /// Returns the postings of a term ordered by internal doc id.
   std::vector<Posting> getPostings(std::string_view field,
                                    std::string_view term) const;
